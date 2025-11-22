@@ -1,0 +1,198 @@
+#!/bin/bash
+#12 Question | 60 Second Countdown
+
+score=0
+level=1
+total=12
+time_limit=120
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[1;34m'
+CYAN='\033[1;36m'
+PURPLE='\033[0;35m'
+RESET='\033[0m'
+
+#Start Screen and Opening Animation
+
+clear
+echo -e "${PURPLE}======================================================================================================================"
+echo -e "				🏎️	UNIX PERMISSIONS SPEED TRIVIA		🏎️					      "
+echo -e "============================================================================================================"
+echo
+echo "Welcome Player!"
+echo "You will have 2 Minutes to complete all ${total} questions."
+echo
+echo -e "${YELLOW}Press ENTER to begin the trivia...${RESET}"
+read
+
+clear
+echo -e "${PURPLE}============================================================================================================"
+echo -e "                               🏎️       UNIX PERMISSIONS SPEED TRIVIA           🏎️                                     "
+echo -e "===================================================================================================================="
+echo "GOOD LUCK!!"
+echo
+
+#Timer Kill Switch Function
+kill_switch() {
+        local now=$(date +%s)
+        if ((now >= end_time)); then
+
+                if kill -0 $timer_pid 2>/dev/null; then
+                        kill $timer_pid
+                        wait $timer_pid 2>/dev/null
+                fi
+
+                clear
+                echo -e "${RED}TIME'S UP!${RESET}"
+
+                game_over
+                exit 0
+        fi
+}
+
+#Question Function
+
+ask_question() {
+        local question="$1"
+        local correct1="$2"
+        local correct2="$3"
+        local file="$4"
+
+        kill_switch
+
+        echo -e "\n${BLUE}Level $level:${RESET} $question"
+        echo "File: $file"
+        echo
+
+        read -p "> Enter chmod command: " ans
+        echo
+
+        if [[ "$ans" == "$correct1" || "$ans" == "$correct2" ]]; then
+                echo -e "${GREEN}✅ Correct!${RESET} +10 points"
+                ((score+=10))
+        else
+                echo -e "${RED}❌ Wrong.${RESET} Expected: ${correct1} or ${correct2}"
+                ((score-=3))
+        fi
+
+        ((level++))
+        progress=$((score*100/(total*10)))
+        ((progress<0)) && progress=0
+	echo -e "${BLUE}Progress: [$(printf '%.s#' $(seq 1 $((progress/10))))$(printf '%.s-' $(seq $((progress/10+1)) 10))] $progress%${RESET}"
+        sleep 0.6
+}
+
+#End Game Function
+game_over() {
+        if kill -0 $timer_pid 2>/dev/null; then
+                kill $timer_pid
+        fi
+
+        clear
+        echo -e "${RED}==============================================================================================================="
+        echo -e "                                              Game Over"
+        echo -e "====================================================================================================================="
+        echo
+        echo "Final Score: $score / $((total*10))"
+        echo
+
+        if (( score >= total*10 )); then
+                echo -e "${GREEN} Rank: Grandmaster${RESET}"
+                echo "You've outsmarted my quiz and my timer! Great Job!"
+        elif (( score >= 90 )); then
+                echo -e "${GREEN} Rank: Advanced${RESET}"
+                echo "Fast and Accurate! Good Job!"
+        elif (( score >= 60 )); then
+                echo -e "${YELLOW} Rank: Average${RESET}"
+                echo "Not bad! Keep trying and you'll be a master in no time!"
+        elif (( score >= 30 )); then
+                echo -e "${YELLOW} Rank: Intern${RESET}"
+                echo "You're still learning, but that's okay! Keep training!"
+        else
+                echo -e "${RED} Rank: Newbie${RESET}"
+                echo "Not a great score, do some training and try again!"
+        fi
+
+}
+
+#Background Timer
+
+start_time=$(date +%s)
+end_time=$((start_time + time_limit))
+
+#On-Screen Timer
+
+(
+	while true; do
+		now=$(date +%s)
+		remaining_time=$((end_time - now))
+		if ((remaining_time <= 0)); then
+			tput sc
+			tput cup 0 50
+			echo -ne "${RED} COUNTDOWN: 0s${RESET}"
+			tput rc
+			break
+		elif ((remaining_time <= 10)); then
+        	        tput sc
+        	        tput cup 0 50
+        	        echo -ne "${RED} COUNTDOWN: ${remaining_time}s${RESET}"
+        	        tput rc
+		elif ((remaining_time <= 30)); then
+        	        tput sc
+        	        tput cup 0 50
+        	        echo -ne "${YELLOW} COUNTDOWN: ${remaining_time}s${RESET}"
+        	        tput rc
+		fi
+		tput sc
+		tput cup 0 50
+		echo -ne "${GREEN} COUNTDOWN: ${remaining_time}s${RESET}"
+		tput rc
+		sleep 1
+	done
+) &
+timer_pid=$!
+
+#Questions
+
+ask_question "Make 'passwords.txt' readable and writable only by you." \
+	"chmod 600 passwords.txt" "chmod u+rw passwords.txt" "passwords.txt"
+
+ask_question "Make 'program.sh' executable by everyone, writable only by you." \
+	"chmod 755 program.sh" "chmod u+wx, go+x program.sh" "program.sh"
+
+ask_question "Make 'finances.log' readable by group and remove any access to others." \
+	"chmod 640 finances.log" "chmod g+r, o+ finances.log" "finances.log"
+
+ask_question "Make 'records.csv' readable and writable by group and remove any access to others." \
+	"chmod 660 records.csv" "chmod g+rw, o+ records.csv" "records.csv"
+
+ask_question "Make 'news.txt' readable by everyone, writable only to you." \
+	"chmod 644 news.txt" "chmod u+w go+r news.txt" "news.txt"
+
+ask_question "Make 'execute.sh' executable only to you." \
+	"chmod 700 execute.sh" "chmod u+x execute.sh" "execute.sh"
+
+ask_question "Make 'codes.log' writabe by you, readable and executable by group." \
+	"chmod 250 codes.log" "chmod u+w, g+rx codes.log" "codes.log"
+
+ask_question "Make 'list.txt' executable by you, readable and writable by others, and remove any permissions from group." \
+	"chmod 106 list.txt" "chmod u+x, g+, o+rw list.txt" "list.txt"
+
+ask_question "Make 'names.csv' readable by everyone, writable by group." \
+	"chmod 464 names.csv" "chmod u+r, g+rw, o+r names.csv" "names.csv"
+
+ask_question "Make 'prices.sh' give group all permissions and remove all permissions from you and other." \
+	"chmod 070 prices.sh" "chmod u+, g+rwx, o+ prices.sh" "prices.sh"
+
+ask_question "Make 'joke.txt' give you all permissions and readable by group." \
+	"chmod 740 joke.txt" "chmod u+rwx, g+r joke.txt" "joke.txt"
+
+ask_question "Make 'news.log' writable by user and readable by everyone." \
+	"chmod 244 news.log" "chmod u+rw, g+r, o+r news.log" "news.log"
+
+
+
+game_over
